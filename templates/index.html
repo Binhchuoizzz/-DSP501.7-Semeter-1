@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBS</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap">
+    <link rel="icon" href="https://web.dev/static/articles/building/an-adaptive-favicon/image/example-dark-theme-favico-6a6f6f67bc3e7.png" type="image/x-icon">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Hiệu ứng gradient động */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e1e2f, #3b3b98,rgb(118, 12, 98),rgb(218, 135, 161));
+            background-size: 300% 300%;
+            animation: gradientAnimation 8s ease infinite;
+            z-index: -1;
+        }
+        
+        @keyframes gradientAnimation {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            width: 80%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0px 0px 15px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s;
+        }
+        
+        .container:hover {
+            transform: scale(1.02);
+            box-shadow: 0px 0px 20px rgba(255, 255, 255, 0.2);
+        }
+        
+        .theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: white;
+        }
+        input[type="file"] {
+            margin: 15px 0;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            transition: transform 0.2s, box-shadow 0.3s;
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0px 5px 15px rgba(255, 255, 255, 0.3);
+        }
+        .result-container {
+            display: none;
+            margin-top: 20px;
+        }
+        .loading {
+            display: none;
+            margin-top: 20px;
+            font-size: 18px;
+            animation: fade 1s infinite alternate;
+        }
+        @keyframes fade {
+            from { opacity: 0.5; }
+            to { opacity: 1; }
+        }
+        .ads-container {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 120px;
+            text-align: center;
+        }
+        .left-ad {
+            left: 20px;
+        }
+        .right-ad {
+            right: 20px;
+        }
+        .ad-banner {
+            width: 100%;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+        .ad-banner:hover {
+            transform: scale(1.1) rotate(3deg);
+        }
+        footer {
+            margin-top: 20px;
+            padding: 10px;
+            font-size: 14px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+    <div class="ads-container left-ad">
+        <img src="https://gifdb.com/images/high/ambatukam-if-your-energy-pseudo-mind-6d4krugfivvt50hs.gif" class="ad-banner" alt="Ad Left">
+    </div>
+    <div class="container">
+        <h1>Blind Source Separation</h1>
+        <p>Chọn file âm thanh và chọn phương pháp xử lý</p>
+        <form id="uploadForm" enctype="multipart/form-data">
+            <input type="file" id="audioFile" accept=".wav, .mp3" required onchange="previewAudio()">
+            <br>
+            <audio id="originalAudio" controls style="display:none; margin-top: 10px; padding-left: 150px;"></audio>
+            <br>
+            <button type="button" onclick="uploadAudio('bss')">🎶 Tách Giọng Hát & Nhạc</button>
+            <button type="button" onclick="uploadAudio('denoise')">🔊 Lọc Nhiễu Giọng Nói</button>
+        
+        </form>
+        <h2>Hoặc Ghi Âm Trực Tiếp</h2>
+        <button id="startRecording">🎙️ Bắt đầu ghi</button>
+        <button id="stopRecording" disabled>⏹️ Dừng</button>
+        <audio id="recordedAudio" controls style="display:none; margin-top: 10px; padding-left: 150px;"></audio>
+        <button id="uploadRecording" style="display:none; margin-top: 10px; padding-left: 150px;">📤 Upload ghi âm</button>
+        <p class="loading" id="loading">Đang xử lý...</p>
+        <div id="result" class="result-container">
+            <h2>Kết Quả</h2>
+            <p><strong>Giọng hát / Giọng nói:</strong></p>
+            <audio id="vocalAudio" controls></audio>
+            <p><strong>Nhạc nền / Nhiễu:</strong></p>
+            <audio id="musicAudio" controls></audio>
+        </div>
+    </div>
+    <div class="ads-container right-ad">
+        <img src="https://gifdb.com/images/high/ambatukam-if-your-energy-pseudo-mind-6d4krugfivvt50hs.gif" class="ad-banner" alt="Ad Right">
+    </div>
+    <footer>
+        <p>Dự án: Ứng dụng tách âm thanh bằng Blind Source Separation</p>
+        <p>Teacher: Phan Duy Hùng</p>
+    </footer>
+    <script>
+        let mediaRecorder;
+let recordedChunks = [];
+
+document.getElementById("startRecording").addEventListener("click", () => {
+    navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(stream => {
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = event => recordedChunks.push(event.data);
+            mediaRecorder.onstop = saveRecording;
+            mediaRecorder.start();
+            
+            document.getElementById("startRecording").disabled = true;
+            document.getElementById("stopRecording").disabled = false;
+        })
+        .catch(error => console.error("Lỗi ghi âm:", error));
+});
+
+document.getElementById("stopRecording").addEventListener("click", () => {
+    mediaRecorder.stop();
+    document.getElementById("startRecording").disabled = false;
+    document.getElementById("stopRecording").disabled = true;
+});
+
+function saveRecording() {
+    let audioBlob = new Blob(recordedChunks, { type: "audio/wav" });
+    let audioURL = URL.createObjectURL(audioBlob);
+    
+    let recordedAudio = document.getElementById("recordedAudio");
+    recordedAudio.src = audioURL;
+    recordedAudio.style.display = "block";
+
+    document.getElementById("uploadRecording").style.display = "block";
+    document.getElementById("uploadRecording").addEventListener("click", () => uploadRecordedAudio(audioBlob));
+}
+
+function uploadRecordedAudio(audioBlob) {
+    let formData = new FormData();
+    formData.append("audio_file", audioBlob, "recording.wav");
+    formData.append("mode", "bss");
+
+    fetch("/upload", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            alert("Lỗi: " + data.error);
+        } else {
+            document.getElementById("vocalAudio").src = data.vocal;
+            document.getElementById("musicAudio").src = data.music;
+            document.getElementById("result").style.display = "block";
+        }
+    })
+    .catch(error => console.error("Lỗi:", error));
+}
+
+        function previewAudio() {
+            let fileInput = document.getElementById("audioFile");
+            let audioPlayer = document.getElementById("originalAudio");
+            if (fileInput.files.length > 0) {
+                let fileURL = URL.createObjectURL(fileInput.files[0]);
+                audioPlayer.src = fileURL;
+                audioPlayer.style.display = "block";
+            }
+        }
+
+        function uploadAudio(mode) {
+            let fileInput = document.getElementById("audioFile");
+            if (!fileInput.files.length) {
+                alert("Vui lòng chọn file âm thanh!");
+                return;
+            }
+            document.getElementById("loading").style.display = "block";
+            let formData = new FormData();
+            formData.append("audio_file", fileInput.files[0]);
+            formData.append("mode", mode);
+            fetch("/upload", {
+                method: "POST",
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById("loading").style.display = "none";
+                if (data.error) {
+                    alert("Lỗi: " + data.error);
+                } else {
+                    document.getElementById("vocalAudio").src = data.vocal;
+                    document.getElementById("musicAudio").src = data.music;
+                    document.getElementById("result").style.display = "block";
+                }
+            })
+            .catch(error => console.error("Lỗi:", error));
+        }
+    </script>
+</body>
+</html>
